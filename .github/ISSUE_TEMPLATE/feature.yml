@@ -1,0 +1,70 @@
+name: Feature / tâche
+description: Créer un ticket de fonctionnalité au format de la roadmap WSI.
+title: "WSI-<DOMAINE>-<N> — <titre>"
+labels: ["type:feature"]
+body:
+  - type: input
+    id: ticket_id
+    attributes:
+      label: Identifiant du ticket
+      placeholder: WSI-FOUND-001
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priorité
+      options:
+        - HIGH
+        - MEDIUM
+        - LOW
+    validations:
+      required: true
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimation
+      description: Estimation en jours-personnes, par exemple 2 j.
+      placeholder: 2 j
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dépendances
+      description: Identifiants des tickets à terminer avant celui-ci, ou « Aucune ».
+      placeholder: |
+        - WSI-FOUND-001
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objectif
+      description: Décrire le besoin en une phrase, de préférence sous forme « En tant que…, je veux… ».
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tâches
+      description: Décomposer le travail en actions vérifiables.
+      placeholder: |
+        - [ ] Première tâche
+        - [ ] Deuxième tâche
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critères d’acceptation
+      description: Décrire les résultats observables qui permettent de fermer le ticket.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Références
+      description: Sections de conception, exigences ou autres tickets liés.
+    validations:
+      required: false
