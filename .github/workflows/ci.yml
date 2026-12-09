@@ -1,0 +1,73 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check required project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            README.md
+            .editorconfig
+            .gitignore
+            .env.example
+            docs/ROADMAP.md
+            .github/ISSUE_TEMPLATE/feature.yml
+            .github/pull_request_template.md
+          )
+          for file in "${required_files[@]}"; do
+            if [[ ! -s "$file" ]]; then
+              echo "Required file is missing or empty: $file" >&2
+              exit 1
+            fi
+          done
+
+          for directory in backend frontend infra docs; do
+            if [[ ! -d "$directory" ]]; then
+              echo "Required project directory is missing: $directory" >&2
+              exit 1
+            fi
+          done
+
+      - name: Check tracked files for local secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)(id_rsa|id_ed25519)$|\.(pem|key|p12|pfx)$'; then
+            echo "A local environment or private-key file is tracked. Remove it from Git." >&2
+            exit 1
+          fi
+
+      - name: Check patch whitespace
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            git diff-tree --check --root "$GITHUB_SHA"
+          else
+            git diff --check "$BASE_SHA...$GITHUB_SHA"
+          fi
