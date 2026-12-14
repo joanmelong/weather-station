@@ -1,0 +1,51 @@
+name: weather-station
+
+services:
+  db:
+    image: postgis/postgis:18-3.7@sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c
+    platform: linux/amd64
+    profiles: [local]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-weather_station}
+      POSTGRES_USER: ${POSTGRES_USER:-weather_station}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-weather_station_local_only}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks: [database]
+
+  db-test:
+    image: postgis/postgis:18-3.7@sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c
+    platform: linux/amd64
+    profiles: [test]
+    environment:
+      POSTGRES_DB: ${POSTGRES_TEST_DB:-weather_station_test}
+      POSTGRES_USER: ${POSTGRES_TEST_USER:-weather_station_test}
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:-weather_station_test_only}
+    ports:
+      - "127.0.0.1:${POSTGRES_TEST_PORT:-5433}:5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks: [database]
+
+networks:
+  database:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgis_data:
