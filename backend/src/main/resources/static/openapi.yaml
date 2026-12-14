@@ -197,6 +197,28 @@ paths:
         - { in: query, name: source, schema: { type: string } }
       responses:
         '200': { description: Latest measurements; empty list means no data }
+  /api/v1/measurements/export:
+    get:
+      summary: Export filtered measurement history as CSV or XLS
+      parameters:
+        - { in: query, name: format, required: true, schema: { type: string, enum: [csv, xls] } }
+        - { in: query, name: source, schema: { type: string } }
+        - { in: query, name: parameter, schema: { type: string } }
+        - { in: query, name: dataKind, schema: { type: string, enum: [OBSERVATION, FORECAST, SIMULATED] } }
+        - { in: query, name: quality, schema: { type: string, enum: [VALID, SUSPECT, INVALID, UNKNOWN] } }
+        - { in: query, name: from, schema: { type: string, format: date-time } }
+        - { in: query, name: to, schema: { type: string, format: date-time } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 5000, default: 1000 } }
+        - { in: query, name: sortBy, schema: { type: string, enum: [observedAt, value], default: observedAt } }
+        - { in: query, name: direction, schema: { type: string, enum: [asc, desc], default: desc } }
+        - { in: query, name: minLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: minLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { in: query, name: maxLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: maxLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+      responses:
+        '200': { description: Downloadable measurement file, content: { text/csv: {}, application/vnd.ms-excel: {} } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { description: Result exceeds the requested export limit }
   /api/v1/measurements/{id}:
     get:
       summary: Get one measurement
