@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="https://weatherstation.edu/soap/v1"
+           xmlns:tns="https://weatherstation.edu/soap/v1"
+           elementFormDefault="qualified">
+    <xs:complexType name="MeasurementType">
+        <xs:sequence>
+            <xs:element name="id" type="xs:string"/>
+            <xs:element name="sourceCode" type="xs:string"/>
+            <xs:element name="parameterCode" type="xs:string"/>
+            <xs:element name="value" type="xs:decimal"/>
+            <xs:element name="unit" type="xs:string"/>
+            <xs:element name="observedAt" type="xs:dateTime"/>
+            <xs:element name="dataKind" type="xs:string"/>
+            <xs:element name="quality" type="xs:string"/>
+            <xs:element name="provider" type="xs:string" minOccurs="0" nillable="true"/>
+            <xs:element name="latitude" type="xs:double" minOccurs="0" nillable="true"/>
+            <xs:element name="longitude" type="xs:double" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+    </xs:complexType>
+    <xs:element name="GetMeasurementsRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="source" type="xs:string" minOccurs="0"/>
+            <xs:element name="parameter" type="xs:string" minOccurs="0"/>
+            <xs:element name="from" type="xs:dateTime" minOccurs="0"/>
+            <xs:element name="to" type="xs:dateTime" minOccurs="0"/>
+            <xs:element name="page" type="xs:nonNegativeInteger" minOccurs="0"/>
+            <xs:element name="size" type="xs:positiveInteger" minOccurs="0"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="GetMeasurementsResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="totalElements" type="xs:long"/>
+            <xs:element name="page" type="xs:nonNegativeInteger"/>
+            <xs:element name="size" type="xs:positiveInteger"/>
+            <xs:element name="measurement" type="tns:MeasurementType" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="RecordObservationRequest">
+        <xs:complexType><xs:sequence>
+            <xs:element name="sourceId" type="xs:string"/>
+            <xs:element name="sourceObservationId" type="xs:string"/>
+            <xs:element name="parameterCode" type="xs:string"/>
+            <xs:element name="value" type="xs:decimal"/>
+            <xs:element name="unit" type="xs:string"/>
+            <xs:element name="observedAt" type="xs:dateTime"/>
+            <xs:element name="latitude" type="xs:double" minOccurs="0" nillable="true"/>
+            <xs:element name="longitude" type="xs:double" minOccurs="0" nillable="true"/>
+            <xs:element name="quality" type="xs:string"/>
+            <xs:element name="dataKind" type="xs:string"/>
+            <xs:element name="provider" type="xs:string" minOccurs="0"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+    <xs:element name="RecordObservationResponse">
+        <xs:complexType><xs:sequence>
+            <xs:element name="measurementId" type="xs:string"/>
+            <xs:element name="duplicate" type="xs:boolean"/>
+        </xs:sequence></xs:complexType>
+    </xs:element>
+</xs:schema>
