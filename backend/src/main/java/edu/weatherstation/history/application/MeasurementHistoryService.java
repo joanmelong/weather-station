@@ -2,6 +2,7 @@ package edu.weatherstation.history.application;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +22,7 @@ public class MeasurementHistoryService {
             rs.getObject("id", UUID.class), rs.getString("source_code"), rs.getString("parameter_code"),
             rs.getBigDecimal("value"), rs.getString("canonical_unit"), rs.getTimestamp("observed_at").toInstant(),
             rs.getString("data_kind"), rs.getString("quality"), rs.getString("provider"),
-            (Double) rs.getObject("latitude"), (Double) rs.getObject("longitude"));
+            rs.getObject("latitude", Double.class), rs.getObject("longitude", Double.class));
 
     private final NamedParameterJdbcTemplate jdbc;
     private final long staleAfterSeconds;
@@ -77,7 +78,7 @@ public class MeasurementHistoryService {
                 FROM measurement m JOIN weather_source s ON s.id=m.source_id
                 JOIN parameter p ON p.id=m.parameter_id WHERE m.id=:id
                 """, new MapSqlParameterSource("id", id), MEASUREMENT_MAPPER);
-        if (results.isEmpty()) throw new IllegalArgumentException("Measurement not found: " + id);
+        if (results.isEmpty()) throw new NoSuchElementException("Measurement not found: " + id);
         return results.getFirst();
     }
 
@@ -92,7 +93,7 @@ public class MeasurementHistoryService {
                     String state = latest == null ? "NO_DATA" : latest.isBefore(Instant.now().minusSeconds(staleAfterSeconds)) ? "STALE" : "FRESH";
                     return new SourceFreshness(rs.getString("code"), rs.getBoolean("enabled"), state, latest, staleAfterSeconds);
                 });
-        if (results.isEmpty()) throw new IllegalArgumentException("Unknown source: " + sourceCode);
+        if (results.isEmpty()) throw new NoSuchElementException("Unknown source: " + sourceCode);
         return results.getFirst();
     }
 
