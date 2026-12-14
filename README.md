@@ -14,7 +14,9 @@ Les décisions détaillées, le diagramme des dépendances et les tickets se tro
 
 ## État du dépôt
 
-Le socle de développement est en cours de mise en place. Les modules `backend/`, `frontend/` et `infra/` seront complétés par les tickets de la roadmap. Les choix actuels du backend sont documentés dans la roadmap. Le client React/TypeScript est une proposition à valider entre les membres du binôme.
+Le squelette Spring Boot et les frontières modulaires du backend sont en place. `frontend/` et `infra/` seront complétés par leurs tickets de la roadmap. Les choix de stack et les décisions d’architecture sont résumés dans [docs/adr/](docs/adr/); le client React/TypeScript reste une proposition à valider entre les membres du binôme. Les règles de dépendance des modules sont décrites dans [docs/architecture/module-boundaries.md](docs/architecture/module-boundaries.md).
+
+Pour lancer le backend seul avec un JDK 25 installé : `./mvnw -pl backend spring-boot:run` (Windows : `mvnw.cmd -pl backend spring-boot:run`). Le contrôle de santé sans base est disponible sur `http://localhost:8080/actuator/health`. Docker Compose et les consignes d’installation complètes seront ajoutés par `WSI-ENV-001`.
 
 ## Contribution
 
