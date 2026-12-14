@@ -10,6 +10,25 @@ servers:
 security:
   - basicAuth: []
 paths:
+  /api/v1/security/users:
+    post:
+      summary: Create a user account (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, role]
+              properties:
+                username: { type: string, pattern: '^[A-Za-z0-9._-]{3,120}$' }
+                password: { type: string, minLength: 12, maxLength: 128, format: password }
+                role: { type: string, enum: [ADMIN, OPERATOR, SUBSCRIBER, API_CLIENT] }
+      responses:
+        '201': { description: Account created; password is never returned }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
   /api/v1/sources:
     get:
       summary: List weather sources

@@ -15,6 +15,7 @@ import edu.weatherstation.history.application.MeasurementView;
 import edu.weatherstation.measurement.application.IngestionResult;
 import edu.weatherstation.shared.domain.DataQuality;
 import edu.weatherstation.shared.domain.WeatherObservation;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
 import org.springframework.ws.server.endpoint.annotation.RequestPayload;
@@ -33,6 +34,7 @@ public class WeatherStationSoapEndpoint {
 
     @PayloadRoot(namespace = NS, localPart = "GetMeasurementsRequest")
     @ResponsePayload
+    @PreAuthorize("hasAnyRole('ADMIN','OPERATOR','SUBSCRIBER','API_CLIENT')")
     public Source getMeasurements(@RequestPayload Element request) {
         String source = text(request, "source");
         String parameter = text(request, "parameter");
@@ -53,6 +55,7 @@ public class WeatherStationSoapEndpoint {
 
     @PayloadRoot(namespace = NS, localPart = "RecordObservationRequest")
     @ResponsePayload
+    @PreAuthorize("hasAnyRole('ADMIN','OPERATOR','API_CLIENT')")
     public Source recordObservation(@RequestPayload Element request) {
         WeatherObservation observation = new WeatherObservation(text(request, "sourceId"),
                 text(request, "sourceObservationId"), text(request, "parameterCode"),

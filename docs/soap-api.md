@@ -9,4 +9,4 @@ Les opérations SOAP 1.1 et SOAP 1.2 disponibles sont :
 
 Les dates doivent être des valeurs XML Schema `dateTime` en UTC. Les réponses comprennent la valeur, l’unité canonique, la provenance, la nature et la qualité des données.
 
-Les fautes sont stables : `CLIENT / INVALID_REQUEST` pour une entrée invalide, `CLIENT / NOT_FOUND` pour une mesure ou source absente, et `SERVER / INTERNAL_ERROR` pour les erreurs inattendues. Les opérations héritent des règles d’authentification et d’autorisation REST.
+Les fautes sont stables : `CLIENT / INVALID_REQUEST` pour une entrée invalide, `CLIENT / NOT_FOUND` pour une mesure ou source absente, `CLIENT / FORBIDDEN` pour un rôle insuffisant, et `SERVER / INTERNAL_ERROR` pour les erreurs inattendues. La consultation est permise aux quatre rôles; l’enregistrement est réservé à `ADMIN`, `OPERATOR` et `API_CLIENT`.

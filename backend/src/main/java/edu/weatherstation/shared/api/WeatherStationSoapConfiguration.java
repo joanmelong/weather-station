@@ -40,6 +40,7 @@ public class WeatherStationSoapConfiguration {
         var mappings = new Properties();
         mappings.setProperty("IllegalArgumentException", "CLIENT,INVALID_REQUEST");
         mappings.setProperty("NoSuchElementException", "CLIENT,NOT_FOUND");
+        mappings.setProperty("AccessDeniedException", "CLIENT,FORBIDDEN");
         resolver.setExceptionMappings(mappings);
         var fallback = new org.springframework.ws.soap.server.endpoint.SoapFaultDefinition();
         fallback.setFaultCode(org.springframework.ws.soap.server.endpoint.SoapFaultDefinition.SERVER);
