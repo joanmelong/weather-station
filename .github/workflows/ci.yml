@@ -18,6 +18,25 @@ jobs:
   repository-checks:
     name: Repository checks
     runs-on: ubuntu-latest
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/weather_station_test
+      SPRING_DATASOURCE_USERNAME: weather_station_test
+      SPRING_DATASOURCE_PASSWORD: weather_station_test_only
+    services:
+      postgis:
+        image: postgis/postgis:18-3.7@sha256:f436a4af5c16c778c33f3f50e2ad8bbd34c1399503f749d54bbd16d221b3599c
+        env:
+          POSTGRES_DB: weather_station_test
+          POSTGRES_USER: weather_station_test
+          POSTGRES_PASSWORD: weather_station_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U weather_station_test -d weather_station_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -31,8 +50,29 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Build backend
-        run: bash ./mvnw --batch-mode --no-transfer-progress -pl backend -DskipTests package
+      - name: Run backend tests and package
+        run: bash ./mvnw --batch-mode --no-transfer-progress -pl backend verify
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build web console
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publish test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
 
       - name: Check required project files
         shell: bash
@@ -44,6 +84,7 @@ jobs:
             .gitignore
             .env.example
             docs/ROADMAP.md
+            docs/qa.md
             .github/ISSUE_TEMPLATE/feature.yml
             .github/pull_request_template.md
           )

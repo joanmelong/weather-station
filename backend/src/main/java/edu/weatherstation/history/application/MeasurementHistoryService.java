@@ -1,6 +1,7 @@
 package edu.weatherstation.history.application;
 
 import java.time.Instant;
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -99,19 +100,24 @@ public class MeasurementHistoryService {
 
     private static MapSqlParameterSource parameters(WeatherQuery q) {
         return new MapSqlParameterSource().addValue("source", q.sourceId()).addValue("parameter", q.parameterCode())
-                .addValue("kind", q.dataKind()).addValue("quality", q.quality()).addValue("from", q.from())
-                .addValue("to", q.to()).addValue("minLat", q.minLatitude()).addValue("minLon", q.minLongitude())
+                .addValue("kind", q.dataKind()).addValue("quality", q.quality())
+                .addValue("from", q.from() == null ? null : Timestamp.from(q.from()))
+                .addValue("to", q.to() == null ? null : Timestamp.from(q.to()))
+                .addValue("minLat", q.minLatitude()).addValue("minLon", q.minLongitude())
                 .addValue("maxLat", q.maxLatitude()).addValue("maxLon", q.maxLongitude());
     }
 
     private static String whereClause(WeatherQuery q) {
-        return " WHERE (:source IS NULL OR s.code=:source) AND (:parameter IS NULL OR p.code=:parameter) "
-                + "AND (:kind IS NULL OR m.data_kind=:kind) AND (:quality IS NULL OR m.quality=:quality) "
-                + "AND (:from IS NULL OR m.observed_at>=:from) AND (:to IS NULL OR m.observed_at<=:to) "
-                + "AND (:minLat IS NULL OR (m.location IS NOT NULL AND ST_Y(m.location)>=:minLat)) "
-                + "AND (:minLon IS NULL OR (m.location IS NOT NULL AND ST_X(m.location)>=:minLon)) "
-                + "AND (:maxLat IS NULL OR (m.location IS NOT NULL AND ST_Y(m.location)<=:maxLat)) "
-                + "AND (:maxLon IS NULL OR (m.location IS NOT NULL AND ST_X(m.location)<=:maxLon))";
+        return " WHERE (CAST(:source AS varchar) IS NULL OR s.code=:source) "
+                + "AND (CAST(:parameter AS varchar) IS NULL OR p.code=:parameter) "
+                + "AND (CAST(:kind AS varchar) IS NULL OR m.data_kind=:kind) "
+                + "AND (CAST(:quality AS varchar) IS NULL OR m.quality=:quality) "
+                + "AND (CAST(:from AS timestamptz) IS NULL OR m.observed_at>=:from) "
+                + "AND (CAST(:to AS timestamptz) IS NULL OR m.observed_at<=:to) "
+                + "AND (CAST(:minLat AS double precision) IS NULL OR (m.location IS NOT NULL AND ST_Y(m.location)>=:minLat)) "
+                + "AND (CAST(:minLon AS double precision) IS NULL OR (m.location IS NOT NULL AND ST_X(m.location)>=:minLon)) "
+                + "AND (CAST(:maxLat AS double precision) IS NULL OR (m.location IS NOT NULL AND ST_Y(m.location)<=:maxLat)) "
+                + "AND (CAST(:maxLon AS double precision) IS NULL OR (m.location IS NOT NULL AND ST_X(m.location)<=:maxLon))";
     }
 
     private static void validate(WeatherQuery q) {

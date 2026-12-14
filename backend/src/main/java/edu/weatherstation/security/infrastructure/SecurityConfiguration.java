@@ -43,6 +43,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/security/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/sources/**", "/api/v1/parameters", "/api/v1/measurements/**", "/api/v1/status")
                             .hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER", "API_CLIENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/measurements")
+                            .hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER", "API_CLIENT")
                         .requestMatchers(HttpMethod.POST, "/api/v1/measurements").hasAnyRole("ADMIN", "OPERATOR", "API_CLIENT")
                         .requestMatchers(HttpMethod.POST, "/api/v1/devices/activate").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/devices").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
