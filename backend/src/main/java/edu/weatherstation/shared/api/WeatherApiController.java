@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -50,6 +50,8 @@ public class WeatherApiController {
     }
 
     @PostMapping("/measurements")
-    @ResponseStatus(HttpStatus.CREATED)
-    public IngestionResult ingest(@Valid @RequestBody ObservationRequest request) { return facade.ingest(request.toDomain()); }
+    public ResponseEntity<IngestionResult> ingest(@Valid @RequestBody ObservationRequest request) {
+        IngestionResult result = facade.ingest(request.toDomain());
+        return ResponseEntity.status(result.duplicate() ? HttpStatus.OK : HttpStatus.CREATED).body(result);
+    }
 }

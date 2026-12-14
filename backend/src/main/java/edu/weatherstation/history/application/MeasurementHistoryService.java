@@ -65,7 +65,7 @@ public class MeasurementHistoryService {
                        ST_X(m.location) AS longitude
                 FROM measurement m JOIN weather_source s ON s.id=m.source_id
                 JOIN parameter p ON p.id=m.parameter_id
-                WHERE (:sourceCode IS NULL OR s.code=:sourceCode)
+                WHERE (CAST(:sourceCode AS varchar) IS NULL OR s.code=:sourceCode)
                 ORDER BY p.code, m.observed_at DESC, m.id DESC
                 """, params, MEASUREMENT_MAPPER);
     }
@@ -118,6 +118,7 @@ public class MeasurementHistoryService {
         if (q == null) throw new IllegalArgumentException("Search criteria are required");
         if (q.page() < 0 || q.size() < 1 || q.size() > MAX_PAGE_SIZE)
             throw new IllegalArgumentException("Page must be non-negative and size must be between 1 and " + MAX_PAGE_SIZE);
+        if (q.page() > Integer.MAX_VALUE / q.size()) throw new IllegalArgumentException("Requested page offset is too large");
         if (q.from() != null && q.to() != null && q.from().isAfter(q.to()))
             throw new IllegalArgumentException("from must be before or equal to to");
         if (q.dataKind() != null && !List.of("OBSERVATION", "FORECAST", "SIMULATED").contains(q.dataKind()))

@@ -26,7 +26,7 @@ public class WeatherStationSoapConfiguration {
         var definition = new DefaultWsdl11Definition();
         definition.setPortTypeName("WeatherStationPort");
         definition.setServiceName("WeatherStationService");
-        definition.setLocationUri("/ws");
+        definition.setLocationUri("/soap");
         definition.setTargetNamespace(NAMESPACE);
         definition.setSchema(weatherStationSchema);
         definition.setCreateSoap11Binding(true);

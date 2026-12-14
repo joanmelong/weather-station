@@ -86,6 +86,16 @@ public class JdbcDeviceRepository implements DeviceRepository {
         jdbc.update("DELETE FROM subscription WHERE device_id=? AND parameter_id IS NULL", id);
     }
 
+    @Override
+    public List<UUID> activeSubscribers(String parameterCode) {
+        return jdbc.query("""
+                SELECT DISTINCT d.id FROM device d JOIN subscription sub ON sub.device_id=d.id
+                LEFT JOIN parameter p ON p.id=sub.parameter_id
+                WHERE d.status='ACTIVE' AND (sub.parameter_id IS NULL OR p.code=?)
+                ORDER BY d.id
+                """, (rs, row) -> rs.getObject(1, UUID.class), parameterCode);
+    }
+
     private DeviceView map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new DeviceView(rs.getObject("id", UUID.class), rs.getString("external_id"), rs.getString("name"),
                 rs.getString("status"), instant(rs.getTimestamp("created_at")), instant(rs.getTimestamp("activated_at")),

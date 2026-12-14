@@ -2,7 +2,6 @@ package edu.weatherstation.security.infrastructure;
 
 import java.time.Instant;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.weatherstation.shared.api.ApiError;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -15,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
@@ -38,7 +38,7 @@ public class SecurityConfiguration {
                         .authenticationEntryPoint((request, response, exception) -> writeError(objectMapper, request.getRequestURI(), response, 401, "UNAUTHORIZED", "Valid credentials are required"))
                         .accessDeniedHandler((request, response, exception) -> writeError(objectMapper, request.getRequestURI(), response, 403, "FORBIDDEN", "The authenticated role cannot perform this operation")))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/actuator/health", "/openapi.yaml", "/ws/*.wsdl").permitAll()
+                        .requestMatchers("/actuator/health", "/openapi.yaml", "/soap/*.wsdl").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/security/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/sources/**", "/api/v1/parameters", "/api/v1/measurements/**", "/api/v1/status")
                             .hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER", "API_CLIENT")
@@ -49,9 +49,15 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/v1/devices/*/revoke").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/devices/*/subscriptions/global").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/devices/*/subscriptions/global").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/realtime/tickets").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/realtime/events").hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/realtime/outbox-status").hasAnyRole("ADMIN", "OPERATOR")
                         .requestMatchers("/api/v1/security/**").hasRole("ADMIN")
                         .requestMatchers("/api/sources/**").hasAnyRole("ADMIN", "OPERATOR")
+                        .requestMatchers(request -> request.getServletPath().equals("/ws/notifications")
+                                && "websocket".equalsIgnoreCase(request.getHeader("Upgrade"))).permitAll()
                         .requestMatchers("/ws/**").authenticated()
+                        .requestMatchers("/soap/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(limits, BasicAuthenticationFilter.class);
         return http.build();

@@ -28,6 +28,6 @@ public class SecurityUserController {
     }
 
     public record CreateUser(@NotBlank @Pattern(regexp = "[A-Za-z0-9._-]{3,120}") String username,
-            @NotBlank @Size(min = 12, max = 128) String password, @NotNull UserRole role) {}
+            @NotBlank @Size(min = 12, max = 72) String password, @NotNull UserRole role) {}
     public record CreatedUser(String username, String role) {}
 }

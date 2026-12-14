@@ -10,6 +10,37 @@ servers:
 security:
   - basicAuth: []
 paths:
+  /api/v1/realtime/tickets:
+    post:
+      summary: Issue a single-use WebSocket connection ticket for an active device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string, format: uuid }
+      responses:
+        '201': { description: Ticket expires after 60 seconds; pass its subprotocols to WebSocket }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/realtime/events:
+    get:
+      summary: Replay measurement notifications after a previously received event id
+      parameters:
+        - { in: query, name: deviceId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: after, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        '200': { description: Ordered notifications and a cursor for another page }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/realtime/outbox-status:
+    get:
+      summary: Get pending and failed outbox counts (ADMIN or OPERATOR)
+      responses:
+        '200': { description: Pending count, failed count, and oldest pending timestamp }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/v1/devices:
     get:
       summary: List the authenticated user's devices (ADMIN and OPERATOR can list all)
@@ -90,7 +121,7 @@ paths:
               required: [username, password, role]
               properties:
                 username: { type: string, pattern: '^[A-Za-z0-9._-]{3,120}$' }
-                password: { type: string, minLength: 12, maxLength: 128, format: password }
+                password: { type: string, minLength: 12, maxLength: 72, format: password, description: Maximum 72 UTF-8 bytes }
                 role: { type: string, enum: [ADMIN, OPERATOR, SUBSCRIBER, API_CLIENT] }
       responses:
         '201': { description: Account created; password is never returned }
@@ -154,7 +185,8 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/Observation' }
       responses:
-        '201': { description: Stored or already ingested measurement id }
+        '200': { description: Duplicate idempotency key; original measurement id returned }
+        '201': { description: Newly stored measurement; its event was committed to the outbox }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

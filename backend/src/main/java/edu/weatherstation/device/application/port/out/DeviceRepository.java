@@ -14,4 +14,5 @@ public interface DeviceRepository {
     void revoke(UUID id, String username, boolean includeAllOwners);
     void enableGlobalSubscription(UUID id);
     void disableGlobalSubscription(UUID id);
+    List<UUID> activeSubscribers(String parameterCode);
 }

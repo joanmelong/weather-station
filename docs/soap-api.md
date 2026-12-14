@@ -1,6 +1,6 @@
 # Contrat SOAP Weather Station
 
-Le WSDL est servi à `http://localhost:8080/ws/weatherStation.wsdl`. Le schéma XSD est dans `backend/src/main/resources/soap/weather-station.xsd` et intégré au WSDL généré.
+Le WSDL est servi à `http://localhost:8080/soap/weatherStation.wsdl`. Les requêtes SOAP sont envoyées à `http://localhost:8080/soap`. Le schéma XSD est dans `backend/src/main/resources/soap/weather-station.xsd` et intégré au WSDL généré.
 
 Les opérations SOAP 1.1 et SOAP 1.2 disponibles sont :
 
