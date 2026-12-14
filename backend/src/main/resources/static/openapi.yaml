@@ -10,6 +10,12 @@ servers:
 security:
   - basicAuth: []
 paths:
+  /api/v1/session:
+    get:
+      summary: Get the current authenticated account and roles
+      responses:
+        '200': { description: Current username and granted application roles }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/realtime/tickets:
     post:
       summary: Issue a single-use WebSocket connection ticket for an active device

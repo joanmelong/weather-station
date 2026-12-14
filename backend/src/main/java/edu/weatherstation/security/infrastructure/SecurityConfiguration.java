@@ -39,6 +39,7 @@ public class SecurityConfiguration {
                         .accessDeniedHandler((request, response, exception) -> writeError(objectMapper, request.getRequestURI(), response, 403, "FORBIDDEN", "The authenticated role cannot perform this operation")))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/openapi.yaml", "/soap/*.wsdl").permitAll()
+                        .requestMatchers("/api/v1/session").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/security/users").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/sources/**", "/api/v1/parameters", "/api/v1/measurements/**", "/api/v1/status")
                             .hasAnyRole("ADMIN", "OPERATOR", "SUBSCRIBER", "API_CLIENT")
