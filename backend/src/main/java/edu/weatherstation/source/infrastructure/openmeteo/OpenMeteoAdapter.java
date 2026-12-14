@@ -30,7 +30,8 @@ public class OpenMeteoAdapter implements WeatherSource {
                 Instant at = Instant.parse(times.get(i) + ":00Z");
                 if (at.isBefore(request.from()) || at.isAfter(request.to())) continue;
                 String unit = switch (entry.getKey()) { case "AIR_TEMPERATURE" -> "°C"; case "RELATIVE_HUMIDITY" -> "%"; default -> "hPa"; };
-                result.add(new WeatherObservation("open-meteo", "open-meteo:" + at + ":" + entry.getKey(), entry.getKey(), BigDecimal.valueOf(values.get(i)), unit, at, request.latitude(), request.longitude(), DataQuality.VALID, "OBSERVATION", "Open-Meteo"));
+                String kind = at.isAfter(Instant.now()) ? "FORECAST" : "OBSERVATION";
+                result.add(new WeatherObservation("open-meteo", "open-meteo:" + at + ":" + entry.getKey(), entry.getKey(), BigDecimal.valueOf(values.get(i)), unit, at, request.latitude(), request.longitude(), DataQuality.VALID, kind, "Open-Meteo"));
             }
         }
         return List.copyOf(result);

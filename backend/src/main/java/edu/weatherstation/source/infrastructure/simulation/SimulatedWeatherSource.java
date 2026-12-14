@@ -9,17 +9,29 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import edu.weatherstation.shared.domain.DataQuality;
 import edu.weatherstation.shared.domain.WeatherObservation;
 import edu.weatherstation.source.domain.WeatherSource;
 import edu.weatherstation.source.domain.WeatherSourceRequest;
+import edu.weatherstation.measurement.application.ObservationIngestionService;
 
 @Component("simulated")
 @ConditionalOnProperty(prefix = "weather.simulator", name = "enabled", havingValue = "true")
+@Profile("demo")
 public class SimulatedWeatherSource implements WeatherSource {
     private final SimulatorProperties properties;
-    public SimulatedWeatherSource(SimulatorProperties properties) { this.properties = properties; }
+    private final ObservationIngestionService ingestion;
+    public SimulatedWeatherSource(SimulatorProperties properties, ObservationIngestionService ingestion) { this.properties = properties; this.ingestion = ingestion; }
+
+    @Scheduled(fixedDelayString = "${weather.simulator.interval-ms:3600000}")
+    public void generateAndIngest() {
+        var now = Instant.now().truncatedTo(ChronoUnit.HOURS);
+        for (var observation : fetchObservations(new WeatherSourceRequest(properties.latitude(), properties.longitude(), now, now, null)))
+            ingestion.ingest(observation);
+    }
 
     @Override public List<WeatherObservation> fetchObservations(WeatherSourceRequest request) {
         var result = new ArrayList<WeatherObservation>();

@@ -41,7 +41,11 @@ public class OpenMeteoClient {
     public record Hourly(java.util.List<String> time, java.util.List<Double> temperature_2m,
             java.util.List<Double> relative_humidity_2m, java.util.List<Double> surface_pressure) {
         public Map<String, java.util.List<Double>> values() {
-            return Map.of("AIR_TEMPERATURE", temperature_2m, "RELATIVE_HUMIDITY", relative_humidity_2m, "AIR_PRESSURE", surface_pressure);
+            var values = new java.util.LinkedHashMap<String, java.util.List<Double>>();
+            values.put("AIR_TEMPERATURE", temperature_2m);
+            values.put("RELATIVE_HUMIDITY", relative_humidity_2m);
+            values.put("AIR_PRESSURE", surface_pressure);
+            return values;
         }
     }
 }
