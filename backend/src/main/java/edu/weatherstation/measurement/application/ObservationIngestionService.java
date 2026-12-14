@@ -1,6 +1,7 @@
 package edu.weatherstation.measurement.application;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,13 +45,15 @@ public class ObservationIngestionService {
         var inserted = jdbc.query("""
                 INSERT INTO measurement(source_id, parameter_id, source_observation_id, data_kind, value, canonical_unit,
                     observed_at, location, quality, provenance)
-                VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint(?, ?),4326) END,
+                VALUES (?, ?, ?, ?, ?, ?, ?,
+                    CASE WHEN CAST(? AS double precision) IS NULL THEN NULL
+                         ELSE ST_SetSRID(ST_MakePoint(CAST(? AS double precision), CAST(? AS double precision)),4326) END,
                     ?, jsonb_build_object('provider', ?, 'originalUnit', ?))
                 ON CONFLICT (source_id, source_observation_id) WHERE source_observation_id IS NOT NULL DO NOTHING
                 RETURNING id
                 """, rs -> rs.next() ? rs.getObject(1, UUID.class) : null,
                 ids[0], ids[1], observation.sourceObservationId(), observation.dataKind(), normalized, canonicalUnit,
-                observation.observedAt(), observation.longitude(), observation.longitude(), observation.latitude(),
+                Timestamp.from(observation.observedAt()), observation.longitude(), observation.longitude(), observation.latitude(),
                 observation.quality().name(), observation.provider(), observation.unit());
         if (inserted == null) {
             UUID existing = jdbc.queryForObject("SELECT id FROM measurement WHERE source_id=? AND source_observation_id=?", UUID.class, ids[0], observation.sourceObservationId());

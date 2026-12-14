@@ -40,12 +40,13 @@ services:
       timeout: 5s
       retries: 12
       start_period: 10s
-    networks: [database]
+    networks: [test-database]
 
 networks:
   database:
     driver: bridge
-    internal: true
+  test-database:
+    driver: bridge
 
 volumes:
   postgis_data:

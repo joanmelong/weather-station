@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Weather Station API
+  version: 1.0.0
+  description: >-
+    Versioned REST contract. Times are UTC RFC 3339 instants. Measurements use
+    canonical units; ingestion is idempotent on (sourceId, sourceObservationId).
+servers:
+  - url: http://localhost:8080
+security:
+  - basicAuth: []
+paths:
+  /api/v1/session:
+    get:
+      summary: Get the current authenticated account and roles
+      responses:
+        '200': { description: Current username and granted application roles }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/realtime/tickets:
+    post:
+      summary: Issue a single-use WebSocket connection ticket for an active device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string, format: uuid }
+      responses:
+        '201': { description: Ticket expires after 60 seconds; pass its subprotocols to WebSocket }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/realtime/events:
+    get:
+      summary: Replay measurement notifications after a previously received event id
+      parameters:
+        - { in: query, name: deviceId, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: after, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+      responses:
+        '200': { description: Ordered notifications and a cursor for another page }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/realtime/outbox-status:
+    get:
+      summary: Get pending and failed outbox counts (ADMIN or OPERATOR)
+      responses:
+        '200': { description: Pending count, failed count, and oldest pending timestamp }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/devices:
+    get:
+      summary: List the authenticated user's devices (ADMIN and OPERATOR can list all)
+      responses:
+        '200': { description: Device status and global-subscription state }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Register a pending device and a global subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 160 }
+      responses:
+        '201': { description: Pending device; activationToken is returned once }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/devices/activate:
+    post:
+      summary: Activate a device with its one-time setup token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [externalId, activationToken]
+              properties:
+                externalId: { type: string, maxLength: 80 }
+                activationToken: { type: string, minLength: 32, maxLength: 128, format: password }
+      responses:
+        '200': { description: Device activated; token is invalidated }
+        '401': { description: Invalid or already-used activation token }
+  /api/v1/devices/{id}/revoke:
+    post:
+      summary: Revoke an owned device (ADMIN and OPERATOR can revoke any device)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Device is revoked and cannot receive updates }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/devices/{id}/subscriptions/global:
+    put:
+      summary: Ensure a global subscription exists (idempotent)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Global subscription is active }
+    delete:
+      summary: Remove the global subscription
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Subscription removed }
+  /api/v1/security/users:
+    post:
+      summary: Create a user account (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password, role]
+              properties:
+                username: { type: string, pattern: '^[A-Za-z0-9._-]{3,120}$' }
+                password: { type: string, minLength: 12, maxLength: 72, format: password, description: Maximum 72 UTF-8 bytes }
+                role: { type: string, enum: [ADMIN, OPERATOR, SUBSCRIBER, API_CLIENT] }
+      responses:
+        '201': { description: Account created; password is never returned }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/sources:
+    get:
+      summary: List weather sources
+      responses:
+        '200': { description: Source catalog }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/v1/sources/{code}/status:
+    get:
+      summary: Get source freshness
+      parameters:
+        - in: path
+          name: code
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: NO_DATA, FRESH, or STALE source status }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/parameters:
+    get:
+      summary: List measured parameters and canonical units
+      responses:
+        '200': { description: Parameter catalog }
+  /api/v1/status:
+    get:
+      summary: Get current freshness for all sources
+      responses:
+        '200': { description: Source freshness list }
+  /api/v1/measurements:
+    get:
+      summary: Search measurement history
+      parameters:
+        - { in: query, name: source, schema: { type: string } }
+        - { in: query, name: parameter, schema: { type: string } }
+        - { in: query, name: dataKind, schema: { type: string, enum: [OBSERVATION, FORECAST, SIMULATED] } }
+        - { in: query, name: quality, schema: { type: string, enum: [VALID, SUSPECT, INVALID, UNKNOWN] } }
+        - { in: query, name: from, schema: { type: string, format: date-time } }
+        - { in: query, name: to, schema: { type: string, format: date-time } }
+        - { in: query, name: page, schema: { type: integer, minimum: 0, default: 0 } }
+        - { in: query, name: size, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { in: query, name: sortBy, schema: { type: string, enum: [observedAt, value], default: observedAt } }
+        - { in: query, name: direction, schema: { type: string, enum: [asc, desc], default: desc } }
+        - { in: query, name: minLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: minLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { in: query, name: maxLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: maxLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+      responses:
+        '200': { description: Stable, paginated measurements }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      summary: Submit an observation
+      description: Duplicate source observation identifiers return the original measurement id and do not emit another event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Observation' }
+      responses:
+        '200': { description: Duplicate idempotency key; original measurement id returned }
+        '201': { description: Newly stored measurement; its event was committed to the outbox }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/measurements/latest:
+    get:
+      summary: Latest measurement per parameter
+      parameters:
+        - { in: query, name: source, schema: { type: string } }
+      responses:
+        '200': { description: Latest measurements; empty list means no data }
+  /api/v1/measurements/export:
+    get:
+      summary: Export filtered measurement history as CSV or XLS
+      parameters:
+        - { in: query, name: format, required: true, schema: { type: string, enum: [csv, xls] } }
+        - { in: query, name: source, schema: { type: string } }
+        - { in: query, name: parameter, schema: { type: string } }
+        - { in: query, name: dataKind, schema: { type: string, enum: [OBSERVATION, FORECAST, SIMULATED] } }
+        - { in: query, name: quality, schema: { type: string, enum: [VALID, SUSPECT, INVALID, UNKNOWN] } }
+        - { in: query, name: from, schema: { type: string, format: date-time } }
+        - { in: query, name: to, schema: { type: string, format: date-time } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 5000, default: 1000 } }
+        - { in: query, name: sortBy, schema: { type: string, enum: [observedAt, value], default: observedAt } }
+        - { in: query, name: direction, schema: { type: string, enum: [asc, desc], default: desc } }
+        - { in: query, name: minLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: minLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { in: query, name: maxLatitude, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { in: query, name: maxLongitude, schema: { type: number, minimum: -180, maximum: 180 } }
+      responses:
+        '200': { description: Downloadable measurement file, content: { text/csv: {}, application/vnd.ms-excel: {} } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { description: Result exceeds the requested export limit }
+  /api/v1/measurements/{id}:
+    get:
+      summary: Get one measurement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Measurement with provenance, quality and UTC timestamp }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    basicAuth: { type: http, scheme: basic }
+  schemas:
+    Observation:
+      type: object
+      required: [sourceId, sourceObservationId, parameterCode, value, unit, observedAt, quality, dataKind]
+      properties:
+        sourceId: { type: string, maxLength: 80 }
+        sourceObservationId: { type: string, maxLength: 255 }
+        parameterCode: { type: string, maxLength: 80 }
+        value: { type: number }
+        unit: { type: string, maxLength: 32 }
+        observedAt: { type: string, format: date-time }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        quality: { type: string, enum: [VALID, SUSPECT, INVALID, UNKNOWN] }
+        dataKind: { type: string, enum: [OBSERVATION, FORECAST, SIMULATED] }
+        provider: { type: string, maxLength: 160 }
+    ApiError:
+      type: object
+      required: [timestamp, status, code, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        code: { type: string }
+        message: { type: string }
+        path: { type: string }
+  responses:
+    BadRequest:
+      description: Invalid filters or request body
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthorized:
+      description: Missing or invalid credentials
+    Forbidden:
+      description: Authenticated identity lacks the required role
+    NotFound:
+      description: Resource not found

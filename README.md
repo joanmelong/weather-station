@@ -14,7 +14,7 @@ Les décisions détaillées, le diagramme des dépendances et les tickets se tro
 
 ## État du dépôt
 
-Le squelette Spring Boot et les frontières modulaires du backend sont en place. `frontend/` et `infra/` seront complétés par leurs tickets de la roadmap. Les choix de stack et les décisions d’architecture sont résumés dans [docs/adr/](docs/adr/); le client React/TypeScript reste une proposition à valider entre les membres du binôme. Les règles de dépendance des modules sont décrites dans [docs/architecture/module-boundaries.md](docs/architecture/module-boundaries.md).
+Le backend Spring Boot et la console React/TypeScript sont en place. `infra/` reste à compléter par son ticket de la roadmap. Les choix de stack et les décisions d’architecture sont résumés dans [docs/adr/](docs/adr/). Les règles de dépendance des modules sont décrites dans [docs/architecture/module-boundaries.md](docs/architecture/module-boundaries.md).
 
 Pour lancer le backend seul avec un JDK 25 installé : `./mvnw -pl backend spring-boot:run` (Windows : `mvnw.cmd -pl backend spring-boot:run`). Le contrôle de santé sans base est disponible sur `http://localhost:8080/actuator/health`.
 
@@ -30,7 +30,7 @@ Ne poussez jamais directement sur `main`. Ne commitez pas de secrets, de fichier
 
 ## Prérequis et démarrage
 
-Installez Git, un JDK 25 avec `JAVA_HOME` configuré, et Docker Desktop (Windows/macOS) ou Docker Engine avec Docker Compose v2 (Linux). Maven n’a pas besoin d’être installé séparément : le dépôt fournit `mvnw`/`mvnw.cmd`. Installez Node.js 24 LTS et npm seulement si la proposition React/TypeScript est validée; le client web sera initialisé par `WSI-WEB-001`.
+Installez Git, un JDK 25 avec `JAVA_HOME` configuré, Node.js 24 LTS et npm, ainsi que Docker Desktop (Windows/macOS) ou Docker Engine avec Docker Compose v2 (Linux). Maven n’a pas besoin d’être installé séparément : le dépôt fournit `mvnw`/`mvnw.cmd`.
 
 Créez le fichier local `.env` depuis le modèle. Dans PowerShell :
 
@@ -105,10 +105,14 @@ docker compose --profile test down        # retire la base de test éphémère
 
 N’utilisez pas `down -v` si vous voulez conserver les données de développement. Le port hôte de la base est configurable par `POSTGRES_PORT` dans `.env`; il reste lié à `127.0.0.1`.
 
-### Backend et frontend
+### Backend et console web
 
 - Backend : `./mvnw -pl backend spring-boot:run` (Windows : `mvnw.cmd -pl backend spring-boot:run`). Le profil `local` se connecte à PostGIS; sans profil actif, le backend démarre sans base.
-- Frontend : le client n’est pas encore initialisé. React/TypeScript/Vite reste une proposition à valider avant `WSI-WEB-001`; les commandes `npm ci` et `npm run dev` seront ajoutées avec son premier `package.json`.
+- Frontend : depuis `frontend/`, lancez `npm ci`, puis `npm run dev`. Vite démarre sur `http://localhost:5173` et relaie REST et WebSocket vers `http://127.0.0.1:8080`. Pour un port backend différent, définissez `WEATHER_API_PROXY_TARGET` avant `npm run dev`.
+- La console utilise HTTP Basic vers l’API, ne conserve pas le mot de passe dans le navigateur, et expose les opérations selon le rôle renvoyé par `/api/v1/session`. Les appels REST/WS vers une origine différente nécessitent un reverse proxy de même origine.
+- Les prévisions et stations n’apparaissent qu’à partir de mesures présentes dans l’historique. La carte affiche les coordonnées enregistrées et l’attribution OpenStreetMap.
+- La connexion au flux temps réel crée un appareil navigateur et son abonnement global pour le compte connecté; désactivez l’interrupteur pour arrêter l’abonnement.
+- Les rôles, le proxy, les préférences et la procédure de vérification sont détaillés dans [docs/web-console.md](docs/web-console.md).
 
 ### Mise à jour des versions Docker
 

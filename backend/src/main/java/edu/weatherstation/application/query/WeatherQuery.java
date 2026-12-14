@@ -6,8 +6,16 @@ import java.time.Instant;
 public record WeatherQuery(
         String sourceId,
         String parameterCode,
+        String dataKind,
+        String quality,
         Instant from,
         Instant to,
         int page,
-        int size) {
+        int size,
+        String sortBy,
+        String direction,
+        Double minLatitude,
+        Double minLongitude,
+        Double maxLatitude,
+        Double maxLongitude) {
 }
