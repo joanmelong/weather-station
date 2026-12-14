@@ -10,6 +10,74 @@ servers:
 security:
   - basicAuth: []
 paths:
+  /api/v1/devices:
+    get:
+      summary: List the authenticated user's devices (ADMIN and OPERATOR can list all)
+      responses:
+        '200': { description: Device status and global-subscription state }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Register a pending device and a global subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 160 }
+      responses:
+        '201': { description: Pending device; activationToken is returned once }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/v1/devices/activate:
+    post:
+      summary: Activate a device with its one-time setup token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [externalId, activationToken]
+              properties:
+                externalId: { type: string, maxLength: 80 }
+                activationToken: { type: string, minLength: 32, maxLength: 128, format: password }
+      responses:
+        '200': { description: Device activated; token is invalidated }
+        '401': { description: Invalid or already-used activation token }
+  /api/v1/devices/{id}/revoke:
+    post:
+      summary: Revoke an owned device (ADMIN and OPERATOR can revoke any device)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Device is revoked and cannot receive updates }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/v1/devices/{id}/subscriptions/global:
+    put:
+      summary: Ensure a global subscription exists (idempotent)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Global subscription is active }
+    delete:
+      summary: Remove the global subscription
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Subscription removed }
   /api/v1/security/users:
     post:
       summary: Create a user account (ADMIN)
