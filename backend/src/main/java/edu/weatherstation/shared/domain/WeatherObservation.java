@@ -13,5 +13,7 @@ public record WeatherObservation(
         Instant observedAt,
         Double latitude,
         Double longitude,
-        DataQuality quality) {
+        DataQuality quality,
+        String dataKind,
+        String provider) {
 }
