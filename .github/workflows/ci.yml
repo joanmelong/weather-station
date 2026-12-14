@@ -24,6 +24,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build backend
+        run: bash ./mvnw --batch-mode --no-transfer-progress -pl backend -DskipTests package
+
       - name: Check required project files
         shell: bash
         run: |

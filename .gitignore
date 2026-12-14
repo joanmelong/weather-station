@@ -10,9 +10,9 @@
 
 # Java / Maven
 target/
-!.mvn/wrapper/maven-wrapper.jar
 *.class
 *.jar
+!.mvn/wrapper/maven-wrapper.jar
 hs_err_pid*
 
 # JavaScript / Node
